@@ -53,7 +53,7 @@ Re-running is safe. Playlists are remembered in `playlist_state.json` and update
 
 ## Notes
 
-- Playlists are private and named with the `PLAYLIST_PREFIX` set in `spotify_playlists.py`.
+- Playlists are private and named with the league name and the member's name
 - Spotify's API can't create playlist folders. Drag the playlists into a folder yourself.
 - Spotify requires the app owner to have Premium, and limits new apps to 5 authorized users.
 - Rounds still being voted on have no results yet, so they're skipped.

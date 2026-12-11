@@ -1,0 +1,7 @@
+# musicleague_scrape.py
+playwright>=1.40
+ 
+# spotify_playlists.py
+spotipy>=2.24
+requests>=2.31
+ 

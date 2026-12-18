@@ -12,6 +12,7 @@ Run:
 First run opens a browser: log in with Spotify, then press Enter in the terminal.
 The login is saved in ./ml_profile so later runs skip it.
 """
+import csv
 import json
 import re
 import sys
@@ -25,6 +26,7 @@ LEAGUE_URL = None
 PROFILE_DIR = "ml_profile"
 DEBUG_DIR = Path("debug")
 OUTPUT_FILE = "musicleague_by_member.txt"
+CSV_FILE = "musicleague_matrix.csv"  # members x rounds, points per round
 JSON_FILE = "musicleague_data.json"  # consumed by spotify_playlists.py
 
 ROUND_LINK_RE = None  # built once the league ID is known
@@ -43,6 +45,7 @@ els => els.map(c => {
     album: t(ps[1]),
     submitter: t(c.querySelector('[class*="rank-"] h6.fw-semibold')),
     link: (c.querySelector('h6.card-title a') || {}).href || '',
+    points: t(c.querySelector('.col-auto.text-end h3')),
   };
 })
 """
@@ -143,14 +146,23 @@ def main():
     rounds = [(i, t, sg) for i, (_, t, sg) in enumerate(rounds, 1)]
 
     by_member = defaultdict(dict)  # member -> {round_position: "Song - Artist"}
+    by_points = defaultdict(dict)  # member -> {round_position: points}
     for pos, _, songs in rounds:
         for sg in songs:
             if sg["submitter"]:
                 by_member[sg["submitter"]][pos] = f'{sg["title"]} - {sg["artist"]}'
+                by_points[sg["submitter"]][pos] = sg["points"]
 
     Path(JSON_FILE).write_text(json.dumps(
         {"league_name": league_name, "rounds":[{"round": pos, "title": t, "songs": sg} for pos, t, sg in rounds]},
         ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # CSV: one row per member, one column per round (points received, blank = no submission)
+    with open(CSV_FILE, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["Member"] + [f"R{pos}: {title}" for pos, title, _ in rounds])
+        for member in sorted(by_member, key=str.lower):
+            w.writerow([member] + [by_points[member].get(pos, "") for pos, _, _ in rounds])
 
     lines = []
     for member in sorted(by_member, key=str.lower):
@@ -162,7 +174,7 @@ def main():
     out = "\n".join(lines)
     Path(OUTPUT_FILE).write_text(out, encoding="utf-8")
     print("\n" + out)
-    print(f"Saved to {OUTPUT_FILE}")
+    print(f"Saved to {OUTPUT_FILE} and {CSV_FILE}")
 
 
 if __name__ == "__main__":

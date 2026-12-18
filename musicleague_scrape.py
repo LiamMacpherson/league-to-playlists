@@ -43,13 +43,16 @@ els => els.map(c => {
   const votes = [...c.querySelectorAll('.card-footer .col-auto > h6.m-0')]
     .map(h => parseInt(h.innerText.replace('\u2212', '-'), 10))
     .filter(n => !isNaN(n));
+  const ptsNums = t(c.querySelector('.col-auto.text-end h3')).match(/-?\\d+/g) || [];
   return {
     title: t(c.querySelector('h6.card-title a')),
     artist: t(ps[0]),
     album: t(ps[1]),
     submitter: t(c.querySelector('[class*="rank-"] h6.fw-semibold')),
     link: (c.querySelector('h6.card-title a') || {}).href || '',
-    points: t(c.querySelector('.col-auto.text-end h3')),
+    // A struck-through score is replaced by a second number; the LAST number is the real score.
+    points: ptsNums.length ? ptsNums[ptsNums.length - 1] : '',
+    original_points: ptsNums.length > 1 ? ptsNums[0] : '',  // the struck-through score, if any
     upvotes: votes.filter(n => n > 0).reduce((a, b) => a + b, 0),
     downvotes: votes.filter(n => n < 0).reduce((a, b) => a - b, 0),
   };

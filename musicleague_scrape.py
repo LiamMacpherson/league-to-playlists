@@ -27,6 +27,7 @@ PROFILE_DIR = "ml_profile"
 DEBUG_DIR = Path("debug")
 OUTPUT_FILE = "musicleague_by_member.txt"
 CSV_FILE = "musicleague_matrix.csv"  # members x rounds, points per round
+CUMULATIVE_CSV_FILE = "musicleague_cumulative.csv"  # same layout, running total after each round
 JSON_FILE = "musicleague_data.json"  # consumed by spotify_playlists.py
 
 ROUND_LINK_RE = None  # built once the league ID is known
@@ -58,6 +59,14 @@ els => els.map(c => {
   };
 })
 """
+
+
+def to_int(value):
+    """Points arrive as text ('17', '-2', ''); blank/unparseable counts as 0."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
 
 
 def prompt_for_league():
@@ -173,6 +182,18 @@ def main():
         for member in sorted(by_member, key=str.lower):
             w.writerow([member] + [by_points[member].get(pos, "") for pos, _, _ in rounds])
 
+    # CSV 2: same layout, but each cell is the member's running total after that round
+    # (rounds they skipped add 0, so their total carries forward)
+    with open(CUMULATIVE_CSV_FILE, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["Member"] + [f"R{pos}: {title}" for pos, title, _ in rounds])
+        for member in sorted(by_member, key=str.lower):
+            running, row = 0, []
+            for pos, _, _ in rounds:
+                running += to_int(by_points[member].get(pos, ""))
+                row.append(running)
+            w.writerow([member] + row)
+
     lines = []
     for member in sorted(by_member, key=str.lower):
         lines.append(member)
@@ -183,7 +204,7 @@ def main():
     out = "\n".join(lines)
     Path(OUTPUT_FILE).write_text(out, encoding="utf-8")
     print("\n" + out)
-    print(f"Saved to {OUTPUT_FILE} and {CSV_FILE}")
+    print(f"Saved to {OUTPUT_FILE}, {CSV_FILE} and {CUMULATIVE_CSV_FILE}")
 
 
 if __name__ == "__main__":

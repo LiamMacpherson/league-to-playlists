@@ -39,6 +39,10 @@ EXTRACT_JS = """
 els => els.map(c => {
   const ps = c.querySelectorAll('p.card-text');
   const t = e => e ? e.innerText.replace(/\\s+/g, ' ').trim() : '';
+  // individual votes given to this song (the numbers in the voter rows)
+  const votes = [...c.querySelectorAll('.card-footer .col-auto > h6.m-0')]
+    .map(h => parseInt(h.innerText.replace('\u2212', '-'), 10))
+    .filter(n => !isNaN(n));
   return {
     title: t(c.querySelector('h6.card-title a')),
     artist: t(ps[0]),
@@ -46,6 +50,8 @@ els => els.map(c => {
     submitter: t(c.querySelector('[class*="rank-"] h6.fw-semibold')),
     link: (c.querySelector('h6.card-title a') || {}).href || '',
     points: t(c.querySelector('.col-auto.text-end h3')),
+    upvotes: votes.filter(n => n > 0).reduce((a, b) => a + b, 0),
+    downvotes: votes.filter(n => n < 0).reduce((a, b) => a - b, 0),
   };
 })
 """
